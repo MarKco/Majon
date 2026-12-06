@@ -157,6 +157,18 @@ class ProjectPlanViewModelTest {
     // --- copying ---
 
     @Test
+    fun `duplicating a part announces the new part`() = runTest {
+        val partId = repository.upsertPart(Part(projectId = projectId, name = "Manica", totalRows = 10, completedRows = 4))
+        val vm = viewModel()
+        vm.partDuplicated.test {
+            vm.duplicatePart(partId, "Manica (copia)")
+            val newId = awaitItem()
+            assertFalse(newId == partId)
+            assertEquals(2, repository.observeProject(projectId).first()!!.parts.size)
+        }
+    }
+
+    @Test
     fun `duplicating a project announces the copy`() = runTest {
         repository.upsertPart(Part(projectId = projectId, name = "Corpo", totalRows = 10, completedRows = 4))
         val vm = viewModel()

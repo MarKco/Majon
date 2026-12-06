@@ -135,6 +135,15 @@ class ProjectDetailViewModel @Inject constructor(
         viewModelScope.launch { repository.duplicateProject(projectId, copyName)?.let { _duplicated.emit(it) } }
     }
 
+    private val _partDuplicated = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+
+    /** The id of the new part once [duplicatePart] has made it. */
+    val partDuplicated: SharedFlow<Long> = _partDuplicated.asSharedFlow()
+
+    fun duplicatePart(partId: Long, copyName: String) {
+        viewModelScope.launch { repository.duplicatePart(partId, copyName)?.let { _partDuplicated.emit(it) } }
+    }
+
     /** Takes [skeins] off the stock of one of the project's yarns. */
     fun useSkeins(yarnId: Long, skeins: Double) {
         viewModelScope.launch { repository.adjustYarnStock(yarnId, -skeins) }

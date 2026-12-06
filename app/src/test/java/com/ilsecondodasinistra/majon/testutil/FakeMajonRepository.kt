@@ -261,6 +261,13 @@ class FakeMajonRepository : MajonRepository {
         return newId
     }
 
+    override suspend fun duplicatePart(id: Long, copyName: String): Long? {
+        val source = parts.value.find { it.id == id } ?: return null
+        val newId = upsertPart(source.copy(id = 0L, name = copyName, completedRows = 0, copies = 1, currentCopy = 1))
+        notes.value.filter { it.partId == id }.forEach { upsertNote(it.copy(id = 0L, partId = newId)) }
+        return newId
+    }
+
     override suspend fun importBackup(projects: List<FullProject>, stash: StashSnapshot): BackupImportCounts {
         val yarnIds = mutableListOf<Long>()
         val swatchIds = mutableListOf<Long>()

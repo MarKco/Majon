@@ -112,6 +112,9 @@ fun ProjectDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val openCopy by rememberUpdatedState(onDuplicated)
     LaunchedEffect(viewModel) { viewModel.duplicated.collect { openCopy(it) } }
+    // A copy of a part opens in the editor, to change what differs
+    val openPartCopy by rememberUpdatedState(onEditPart)
+    LaunchedEffect(viewModel) { viewModel.partDuplicated.collect { openPartCopy(it) } }
     var useDialogFor by remember { mutableStateOf<YarnPlan?>(null) }
     var partToDelete by remember { mutableStateOf<Part?>(null) }
     var deleteProjectDialog by rememberSaveable { mutableStateOf(false) }
@@ -262,6 +265,7 @@ fun ProjectDetailScreen(
                 items(parts, key = { it.id }) { part ->
                     val swatch = state.swatches.firstOrNull { it.id == part.swatchId } ?: state.defaultSwatch
                     val estimate = part.estimate(swatch)
+                    val copyPartName = stringResource(R.string.duplicate_part_name, part.name)
                     PartCard(
                         part = part,
                         estimate = if (estimate.stitches != null && estimate.rows != null) {
@@ -273,6 +277,7 @@ fun ProjectDetailScreen(
                         onClick = { if (part.totalRows == 0) onEditPart(part.id) else onPartClick(part.id) },
                         onEdit = { onEditPart(part.id) },
                         onNotes = { onPartNotes(part.id) },
+                        onDuplicate = { viewModel.duplicatePart(part.id, copyPartName) },
                         onDelete = { partToDelete = part },
                         modifier = Modifier.animateItem(),
                     )
@@ -436,6 +441,7 @@ private fun PartCard(
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onNotes: () -> Unit,
+    onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -501,6 +507,13 @@ private fun PartCard(
                         onClick = {
                             menuOpen = false
                             onNotes()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.duplicate_part)) },
+                        onClick = {
+                            menuOpen = false
+                            onDuplicate()
                         },
                     )
                     DropdownMenuItem(

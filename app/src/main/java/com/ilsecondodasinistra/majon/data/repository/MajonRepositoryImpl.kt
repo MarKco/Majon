@@ -223,6 +223,13 @@ class MajonRepositoryImpl @Inject constructor(
         newId
     }
 
+    override suspend fun duplicatePart(id: Long, copyName: String): Long? = db.withTransaction {
+        val source = partDao.getById(id) ?: return@withTransaction null
+        val newId = upsertPart(source.toDomain().copy(id = 0L, name = copyName, completedRows = 0, copies = 1, currentCopy = 1))
+        noteDao.getByPartId(id).forEach { upsertNote(it.toDomain().copy(id = 0L, partId = newId)) }
+        newId
+    }
+
     private suspend fun currentLinks(projectId: Long) = ProjectLinks(
         yarns = projectLinkDao.getYarnLinks(projectId).map { it.toDomain() },
         needleIds = projectLinkDao.getNeedleLinks(projectId).map { it.needleId },

@@ -87,6 +87,13 @@ interface MajonRepository {
     suspend fun duplicateProject(id: Long, copyName: String): Long?
 
     /**
+     * Copies one part next to the original under [copyName]: measures, stitches and row notes, knitted once
+     * ([Part.copies] = 1) and with the count back at zero, so it can be changed without touching the original.
+     * Returns the new id, null if [id] is unknown.
+     */
+    suspend fun duplicatePart(id: Long, copyName: String): Long?
+
+    /**
      * Imports a whole backup: the stash first, then the projects, whose links (positions in [stash])
      * are turned into the ids of the records just created. Links pointing nowhere are dropped.
      */

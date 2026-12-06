@@ -10,6 +10,7 @@ import com.ilsecondodasinistra.majon.domain.model.FullPart
 import com.ilsecondodasinistra.majon.domain.model.FullProject
 import com.ilsecondodasinistra.majon.domain.model.Part
 import com.ilsecondodasinistra.majon.domain.model.Project
+import com.ilsecondodasinistra.majon.domain.model.RowNote
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -88,6 +89,28 @@ class PartExtrasRepositoryTest {
         assertEquals(0, copy.completedRows)
         assertEquals(64, copy.castOnStitches)
         assertEquals(47.0, copy.endStitchCm!!, 0.0)
+    }
+
+    @Test
+    fun `duplicating a part makes a fresh single copy next to it, with its notes`() = runTest {
+        val p = project()
+        val id = repository.upsertPart(
+            Part(projectId = p, name = "Manica", totalRows = 190, completedRows = 50, copies = 2, currentCopy = 2, castOnStitches = 64),
+        )
+        repository.upsertNote(RowNote(partId = id, rowStart = 3, rowEnd = 3, text = "Diminuisci"))
+        val newId = repository.duplicatePart(id, "Manica (copia)")!!
+        val parts = repository.observeProject(p).first()!!.parts
+        assertEquals(2, parts.size)
+        val copy = parts.first { it.id == newId }
+        assertEquals("Manica (copia)", copy.name)
+        assertEquals(190, copy.totalRows)
+        assertEquals(64, copy.castOnStitches)
+        assertEquals(1, copy.copies)
+        assertEquals(1, copy.currentCopy)
+        assertEquals(0, copy.completedRows)
+        assertEquals(50, parts.first { it.id == id }.completedRows) // the original is untouched
+        assertEquals(listOf("Diminuisci"), repository.observeNotes(newId).first().map { it.text })
+        assertNull(repository.duplicatePart(9999L, "x"))
     }
 
     // --- finishing tasks ---
